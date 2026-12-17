@@ -21,7 +21,7 @@ from app.models import (
     Reminder, MaintenanceSchedule, RecurringExpense, FuelStation,
     Document, Trip, ChargingSession, VehiclePart, FuelPriceHistory, Attachment,
     TRIP_PURPOSES, CHARGER_TYPES, VEHICLE_TYPES, FUEL_GRADES, clean_fuel_grade,
-    NO_FUEL_TYPE, TOWED_VEHICLE_TYPES,
+    NO_FUEL_TYPE, TOWED_VEHICLE_TYPES, TRACKING_UNITS, ODOMETER_UNITS, VEHICLE_SPEC_TYPES, Garage,
     fuel_type_label, TireSet, TireFitment, Tire, TireMeasurement, TIRE_TYPES, TIRE_POSITIONS,
 )
 from app.routes.tires import (
@@ -475,6 +475,119 @@ def last_odometer(vehicle_id):
     return jsonify({'odometer': vehicle.get_last_odometer()})
 
 
+def _api_vehicle(vehicle):
+    """A vehicle as the API returns it: the model's summary plus every field the
+    web form edits, so a client can read back whatever it can write."""
+    data = vehicle.to_dict()
+    data.update({
+        'owner_id': vehicle.owner_id,
+        'tracking_unit': vehicle.tracking_unit or 'mileage',
+        'odometer_unit': vehicle.odometer_unit,
+        'effective_odometer_unit': vehicle.get_effective_odometer_unit(),
+        'notes': vehicle.notes,
+        'annual_mileage_limit': vehicle.annual_mileage_limit,
+        'annual_mileage_start_date': (vehicle.annual_mileage_start_date.isoformat()
+                                      if vehicle.annual_mileage_start_date else None),
+        'default_trip_purpose': vehicle.default_trip_purpose,
+        'is_shared': bool(vehicle.is_shared),
+        'image_url': (url_for('api.uploaded_file', filename=vehicle.image_filename)
+                      if vehicle.image_filename else None),
+        'mot_status': vehicle.mot_status,
+        'mot_expiry': vehicle.mot_expiry.isoformat() if vehicle.mot_expiry else None,
+        'tax_status': vehicle.tax_status,
+        'tax_due': vehicle.tax_due.isoformat() if vehicle.tax_due else None,
+        'tessie_vin': vehicle.tessie_vin,
+        'tessie_enabled': bool(vehicle.tessie_enabled),
+        'specs': [{'spec_type': spec.spec_type, 'label': spec.label, 'value': spec.value}
+                  for spec in vehicle.specs.order_by(VehicleSpec.id).all()],
+    })
+    return data
+
+
+def _apply_vehicle_fields(vehicle, data):
+    """Copy the optional vehicle fields the web form edits (besides the basics
+    handled inline). Raises ValueError for a bad value, LookupError when the
+    tracking unit cannot change because readings exist (#323)."""
+    if 'tracking_unit' in data:
+        units = [value for value, _label in TRACKING_UNITS]
+        if data['tracking_unit'] not in units:
+            raise ValueError('tracking_unit must be one of: ' + ', '.join(units))
+        if (vehicle.id and data['tracking_unit'] != (vehicle.tracking_unit or 'mileage')
+                and vehicle.has_odometer_readings()):
+            raise LookupError('tracking_unit cannot be changed once readings have been logged')
+        vehicle.tracking_unit = data['tracking_unit']
+    if 'odometer_unit' in data:
+        units = [value for value, _label in ODOMETER_UNITS]
+        if data['odometer_unit'] not in (None, '', *units):
+            raise ValueError('odometer_unit must be null or one of: ' + ', '.join(units))
+        vehicle.odometer_unit = data['odometer_unit'] or None
+    if 'starting_odometer' in data:
+        vehicle.starting_odometer = _api_number(data['starting_odometer'], 'starting_odometer')
+    for field, length in (('custodian', 100), ('notes', None), ('tessie_vin', 20)):
+        if field in data:
+            value = data[field]
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f'{field} must be a string')
+            value = (value or '').strip() or None
+            if value and length and len(value) > length:
+                raise ValueError(f'{field} must be at most {length} characters')
+            setattr(vehicle, field, value)
+    if 'annual_mileage_limit' in data:
+        vehicle.annual_mileage_limit = _api_number(data['annual_mileage_limit'], 'annual_mileage_limit')
+    if 'annual_mileage_start_date' in data:
+        vehicle.annual_mileage_start_date = (
+            _api_date(data['annual_mileage_start_date'], 'annual_mileage_start_date')
+            if data['annual_mileage_start_date'] else None)
+    if 'default_trip_purpose' in data:
+        purposes = [value for value, _label in TRIP_PURPOSES]
+        if data['default_trip_purpose'] not in purposes:
+            raise ValueError('default_trip_purpose must be one of: ' + ', '.join(purposes))
+        vehicle.default_trip_purpose = data['default_trip_purpose']
+    for field in ('is_shared', 'tessie_enabled'):
+        if field in data:
+            if not isinstance(data[field], bool):
+                raise ValueError(f'{field} must be true or false')
+            if field == 'is_shared' and vehicle.garage_id:
+                # Garage vehicles are shared through the garage's members.
+                continue
+            setattr(vehicle, field, data[field])
+    if 'secondary_fuel_type' in data:
+        secondary = data['secondary_fuel_type'] or None
+        vehicle.secondary_fuel_type = None if secondary == NO_FUEL_TYPE else secondary
+    if vehicle.fuel_type == NO_FUEL_TYPE:
+        # A vehicle with no fuel has no second one either (#398).
+        vehicle.secondary_fuel_type = None
+
+
+def _vehicle_specs(data):
+    """The ``specs`` list from a request body as VehicleSpec field dicts."""
+    specs = data['specs']
+    if not isinstance(specs, list):
+        raise ValueError('specs must be a list of {spec_type, label, value} objects')
+    labels = dict(VEHICLE_SPEC_TYPES)
+    rows = []
+    for spec in specs:
+        if not isinstance(spec, dict):
+            raise ValueError('specs must be a list of {spec_type, label, value} objects')
+        spec_type = spec.get('spec_type') or 'custom'
+        if spec_type not in labels:
+            raise ValueError('spec_type must be one of: ' + ', '.join(labels))
+        value = spec.get('value')
+        if not isinstance(value, str) or not value.strip():
+            continue  # The web form drops empty values too.
+        label = spec.get('label') if spec_type == 'custom' else str(labels[spec_type])
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError('a custom spec needs a label')
+        rows.append({'spec_type': spec_type, 'label': label.strip()[:100], 'value': value.strip()[:255]})
+    return rows
+
+
+def _replace_vehicle_specs(vehicle, rows):
+    VehicleSpec.query.filter_by(vehicle_id=vehicle.id).delete()
+    for row in rows:
+        db.session.add(VehicleSpec(vehicle_id=vehicle.id, **row))
+
+
 # =============================================================================
 # Public API v1 - Vehicles
 # =============================================================================
@@ -489,8 +602,13 @@ def api_list_vehicles():
     """
     user = get_api_user()
     vehicles = user.get_all_vehicles()
+    active = request.args.get('active', '').lower()
+    if active in ('true', '1'):
+        vehicles = [v for v in vehicles if v.is_active]
+    elif active in ('false', '0'):
+        vehicles = [v for v in vehicles if not v.is_active]
     return jsonify({
-        'vehicles': [v.to_dict() for v in vehicles],
+        'vehicles': [_api_vehicle(v) for v in vehicles],
         'count': len(vehicles)
     })
 
@@ -509,7 +627,7 @@ def api_get_vehicle(vehicle_id):
     if vehicle not in user.get_all_vehicles():
         return jsonify({'error': 'Vehicle not found or access denied', 'code': 'not_found'}), 404
 
-    return jsonify(vehicle.to_dict())
+    return jsonify(_api_vehicle(vehicle))
 
 
 @bp.route('/v1/vehicles', methods=['POST'])
@@ -520,7 +638,9 @@ def api_create_vehicle():
 
     Required fields: name, vehicle_type
     Optional fields: make, model, year, registration, vin, fuel_type, tank_capacity,
-    battery_capacity (usable kWh)
+    battery_capacity (usable kWh), secondary_fuel_type, tracking_unit, odometer_unit,
+    starting_odometer, custodian, notes, annual_mileage_limit, annual_mileage_start_date,
+    default_trip_purpose, is_shared, tessie_vin, tessie_enabled, garage_id, specs
     """
     user = get_api_user()
     data = request.get_json()
@@ -558,11 +678,30 @@ def api_create_vehicle():
         tank_capacity=data.get('tank_capacity'),
         battery_capacity=battery_capacity
     )
+    try:
+        _apply_vehicle_fields(vehicle, data)
+        specs = _vehicle_specs(data) if 'specs' in data else []
+    except ValueError as exc:
+        return jsonify({'error': str(exc), 'code': 'validation_error'}), 400
+
+    if data.get('garage_id') is not None:
+        garage_id = data['garage_id']
+        garage = (db.session.get(Garage, garage_id)
+                  if isinstance(garage_id, int) and not isinstance(garage_id, bool) else None)
+        if garage is None or not garage.can_access(user):
+            return jsonify({'error': 'Garage not found or access denied', 'code': 'not_found'}), 404
+        if garage.role_for(user) not in ('owner', 'editor'):
+            return jsonify({'error': 'Only garage owners and editors can add vehicles to it',
+                            'code': 'forbidden'}), 403
+        vehicle.garage = garage
+        vehicle.is_shared = False
 
     db.session.add(vehicle)
+    db.session.flush()
+    _replace_vehicle_specs(vehicle, specs)
     db.session.commit()
 
-    return jsonify(vehicle.to_dict()), 201
+    return jsonify(_api_vehicle(vehicle)), 201
 
 
 @bp.route('/v1/vehicles/<int:vehicle_id>', methods=['PUT', 'PATCH'])
@@ -611,9 +750,19 @@ def api_update_vehicle(vehicle_id):
             return jsonify({'error': str(exc), 'code': 'validation_error'}), 400
     if 'is_active' in data:
         vehicle.is_active = data['is_active']
+    try:
+        _apply_vehicle_fields(vehicle, data)
+        if 'specs' in data:
+            _replace_vehicle_specs(vehicle, _vehicle_specs(data))
+    except ValueError as exc:
+        db.session.rollback()
+        return jsonify({'error': str(exc), 'code': 'validation_error'}), 400
+    except LookupError as exc:
+        db.session.rollback()
+        return jsonify({'error': str(exc), 'code': 'conflict'}), 409
 
     db.session.commit()
-    return jsonify(vehicle.to_dict())
+    return jsonify(_api_vehicle(vehicle))
 
 
 @bp.route('/v1/vehicles/<int:vehicle_id>', methods=['DELETE'])
@@ -630,8 +779,14 @@ def api_delete_vehicle(vehicle_id):
     if vehicle.owner_id != user.id:
         return jsonify({'error': 'Only the owner can delete this vehicle', 'code': 'forbidden'}), 403
 
+    # Remove the main image and gallery photos with the vehicle, as the web
+    # form does (#147).
+    from app.routes.vehicles import _delete_upload
+    filenames = [vehicle.image_filename] + [photo.filename for photo in vehicle.attachments.all()]
     db.session.delete(vehicle)
     db.session.commit()
+    for filename in set(filter(None, filenames)):
+        _delete_upload(filename)
 
     return jsonify({'success': True, 'message': 'Vehicle deleted'})
 
@@ -4715,3 +4870,9 @@ def backup_restore_execute():
         _cleanup_temp_file(tmp_path)
 
     return redirect(url_for('auth.settings') + '#integrations')
+
+
+# The rest of REST API v1 (reminders, maintenance, documents, garages and so
+# on) attaches its routes to this blueprint; imported last because it uses
+# the helpers above.
+from app.routes import api_v1_resources  # noqa: E402,F401

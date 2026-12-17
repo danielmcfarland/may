@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 This file starts at 0.28.0. Notes for earlier releases are on the
 [GitHub releases page](https://github.com/dannymcc/may/releases).
 
+## [Unreleased]
+
+### Added
+- The **REST API** now covers everything the web interface does. New
+  endpoints under `/api/v1` manage reminders (with complete and uncomplete),
+  maintenance schedules (with mark-as-done, optional expense and history),
+  recurring expenses (with generate now and pause), notes, mileage
+  allowances, odometer readings, parts, documents (upload and download),
+  receipts on fuel logs and expenses, vehicle photos, fuel stations and their
+  prices, trip templates, the trip report, garages and their members, vehicle
+  sharing and archiving, per-vehicle statistics and timeline, the dashboard,
+  search, the key owner's preferences and notification settings, and, for
+  administrators, user accounts. Lists of accepted values (reminder types,
+  maintenance types, document types and so on) are available too.
+- Vehicles created or edited through the API accept every field the vehicle
+  form has: tracking unit, odometer unit, starting odometer, secondary fuel,
+  custodian, notes, annual mileage limit, default trip purpose, instance
+  sharing, Tessie settings, garage and specifications. `GET /api/v1/vehicles`
+  takes `?active=true|false`.
+
+### Changed
+- Deleting a vehicle through the API also removes its uploaded photos, as
+  deleting it in the web interface does.
+
 ## [0.52.0] - 2026-12-15
 
 ### Added

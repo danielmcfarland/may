@@ -466,12 +466,33 @@ curl -H "Authorization: Bearer may_your_api_key" \
   http://localhost:5050/api/v1/vehicles
 ```
 
-Vehicles, fuel logs, expenses, trips, and charging sessions can all be read and
-created through the API. Tire sets can be managed too: create and edit sets,
-fit them to an axle and take them off (`POST /api/v1/tire-sets/{id}/fit` and
-`/remove`), correct fitting records, and record tread depth readings, under the
-same rules as the web pages. See the API documentation at `/api/docs` when
-logged in.
+Everything you can do in the web interface can also be done through the API,
+under the same rules as the web pages:
+
+- **Vehicles**, with every field the vehicle form has (tracking unit, starting
+  odometer, annual mileage limit, specifications and so on), plus archiving,
+  sharing, gallery photos, statistics and the service timeline.
+- **Fuel logs, expenses, trips and charging sessions**, with receipts attached
+  to fill-ups and expenses.
+- **Tire sets**: create and edit sets, fit them to an axle and take them off
+  (`POST /api/v1/tire-sets/{id}/fit` and `/remove`), correct fitting records,
+  and record tread depth readings.
+- **Reminders** (including completing them, which schedules the next one),
+  **maintenance schedules** (including marking them done, optionally with an
+  expense) and maintenance history, **recurring expenses**, **notes**,
+  **mileage allowances**, **odometer readings**, **parts** and **documents**
+  (uploaded as multipart form data).
+- **Fuel stations** with their price history and the cheapest prices, **trip
+  templates** and the yearly **trip report**.
+- **Garages** and their members, the **dashboard** summary, **search**, your
+  own **preferences and notification settings** (`/api/v1/me`) and, for
+  administrators, **user accounts**.
+
+A key acts with the role of the account that created it, so a Viewer key can
+read but not change anything and a Contributor key can only record fuel and
+charging. For safety, an API key cannot change the account's email address or
+password. See the API documentation at `/api/docs` when logged in for every
+endpoint and field.
 
 ## Integrations
 
