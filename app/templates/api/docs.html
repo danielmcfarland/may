@@ -1,6 +1,46 @@
 {% extends "base.html" %}
 {% block title %}{{ _('API Documentation') }}{% endblock %}
 
+{% macro endpoints(rows) %}
+            <div class="p-6 overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead>
+                        <tr class="border-b">
+                            <th class="text-left py-2 pr-4 font-medium text-gray-900 dark:text-white">Method</th>
+                            <th class="text-left py-2 pr-4 font-medium text-gray-900 dark:text-white">Path</th>
+                            <th class="text-left py-2 font-medium text-gray-900 dark:text-white">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-gray-600 dark:text-gray-400">
+                        {% for method, path, description in rows %}
+                        <tr class="{{ 'border-b' if not loop.last }} align-top">
+                            <td class="py-2 pr-4 whitespace-nowrap">
+                                {% for m in method.split('/') %}
+                                {% set colours = {'GET': 'bg-green-100 text-green-800', 'POST': 'bg-blue-100 text-blue-800', 'PATCH': 'bg-yellow-100 text-yellow-800', 'PUT': 'bg-yellow-100 text-yellow-800', 'DELETE': 'bg-red-100 text-red-800'} %}
+                                <span class="px-2 py-1 {{ colours[m] }} text-xs font-medium rounded">{{ m }}</span>
+                                {% endfor %}
+                            </td>
+                            <td class="py-2 pr-4"><code class="text-gray-900 dark:text-white">{{ path }}</code></td>
+                            <td class="py-2">{{ description|safe }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+{% endmacro %}
+
+{% macro section(anchor, title, subtitle) %}
+    <section id="{{ anchor }}" class="mb-12">
+        <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+            <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white">{{ title }}</h2>
+                <p class="mt-1 text-gray-500 dark:text-gray-400">{{ subtitle|safe }}</p>
+            </div>
+            {{ caller() }}
+        </div>
+    </section>
+{% endmacro %}
+
 {% block content %}
 <div class="max-w-5xl mx-auto">
     <div class="mb-8">
@@ -19,6 +59,19 @@
             <a href="#trips" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Trips</a>
             <a href="#charging" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Charging</a>
             <a href="#tire-sets" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Tire Sets</a>
+            <a href="#vehicle-extras" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Photos, Sharing &amp; Stats</a>
+            <a href="#reminders" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Reminders</a>
+            <a href="#maintenance" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Maintenance</a>
+            <a href="#recurring" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Recurring Expenses</a>
+            <a href="#notes" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Notes &amp; Allowances</a>
+            <a href="#odometer" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Odometer &amp; Parts</a>
+            <a href="#documents" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Documents &amp; Receipts</a>
+            <a href="#stations" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Fuel Stations</a>
+            <a href="#trip-templates" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Trip Templates</a>
+            <a href="#garages" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Garages</a>
+            <a href="#dashboard" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Dashboard &amp; Search</a>
+            <a href="#account" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Account &amp; Users</a>
+            <a href="#reference" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Reference Data</a>
             <a href="#errors" class="px-3 py-1 bg-gray-100 dark:bg-gray-600 rounded-md text-sm hover:bg-gray-200">Error Handling</a>
         </div>
     </div>
@@ -53,7 +106,7 @@
                 </div>
 
                 <h3 class="font-medium text-gray-900 dark:text-white mt-6 mb-2">Roles</h3>
-                <p class="text-gray-600 dark:text-gray-400">A key carries the role of the account that created it. A Contributor key may create, update and delete fuel logs and charging sessions only; a Viewer key may read but not write. Refused writes return <code>403</code> with the code <code>permission_denied</code>.</p>
+                <p class="text-gray-600 dark:text-gray-400">A key carries the role of the account that created it. A Contributor key may create, update and delete fuel logs and charging sessions (and their receipts) only; a Viewer key may read but not write. In a garage, a member with the viewer role cannot change that garage's vehicles. Every account may change its own preferences through <code>/me</code>. An API key cannot change the account's email address or password. Refused writes return <code>403</code> with the code <code>permission_denied</code>.</p>
             </div>
         </div>
     </section>
@@ -167,7 +220,22 @@
                                 <tr class="border-b"><td class="py-2 pr-4"><code>registration</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">License plate number</td></tr>
                                 <tr class="border-b"><td class="py-2 pr-4"><code>vin</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">Vehicle Identification Number</td></tr>
                                 <tr class="border-b"><td class="py-2 pr-4"><code>fuel_type</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">petrol, diesel, electric, hybrid, plugin_hybrid, lpg, cng, hydrogen, e85, other</td></tr>
-                                <tr><td class="py-2 pr-4"><code>tank_capacity</code></td><td class="py-2 pr-4">number</td><td class="py-2 pr-4">No</td><td class="py-2">Fuel tank capacity in liters</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>tank_capacity</code></td><td class="py-2 pr-4">number</td><td class="py-2 pr-4">No</td><td class="py-2">Fuel tank capacity in liters</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>battery_capacity</code></td><td class="py-2 pr-4">number</td><td class="py-2 pr-4">No</td><td class="py-2">Usable battery capacity in kWh</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>secondary_fuel_type</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">A second fuel the vehicle uses, e.g. <code>adblue</code> or <code>lpg</code></td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>tracking_unit</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2"><code>mileage</code> (default) or <code>hours</code>. Cannot change once readings exist (<code>409</code>)</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>odometer_unit</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2"><code>km</code>, <code>mi</code>, or <code>null</code> to follow your distance setting</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>starting_odometer</code></td><td class="py-2 pr-4">number</td><td class="py-2 pr-4">No</td><td class="py-2">Reading when you started tracking costs</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>custodian</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">Who usually has the vehicle (max 100 characters)</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>notes</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">Free-text notes</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>annual_mileage_limit</code></td><td class="py-2 pr-4">number</td><td class="py-2 pr-4">No</td><td class="py-2">Yearly distance allowance, e.g. for a lease</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>annual_mileage_start_date</code></td><td class="py-2 pr-4">date</td><td class="py-2 pr-4">No</td><td class="py-2">Start of the annual mileage year (YYYY-MM-DD)</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>default_trip_purpose</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">Purpose new trips default to (see <code>/trip-purposes</code>)</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>is_shared</code></td><td class="py-2 pr-4">boolean</td><td class="py-2 pr-4">No</td><td class="py-2">Share with every user on this instance (not for garage vehicles)</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>tessie_vin</code></td><td class="py-2 pr-4">string</td><td class="py-2 pr-4">No</td><td class="py-2">VIN to read from Tessie</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>tessie_enabled</code></td><td class="py-2 pr-4">boolean</td><td class="py-2 pr-4">No</td><td class="py-2">Fetch odometer and battery from Tessie</td></tr>
+                                <tr class="border-b"><td class="py-2 pr-4"><code>garage_id</code></td><td class="py-2 pr-4">integer</td><td class="py-2 pr-4">No</td><td class="py-2">On create only: put the vehicle straight into a garage you own or edit</td></tr>
+                                <tr><td class="py-2 pr-4"><code>specs</code></td><td class="py-2 pr-4">array</td><td class="py-2 pr-4">No</td><td class="py-2">Specifications as <code>[{"spec_type", "label", "value"}]</code>; sending it replaces them all. <code>label</code> is only used for <code>custom</code> (see <code>/spec-types</code>)</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -848,6 +916,173 @@
             </div>
         </div>
     </section>
+
+
+    {% call section('vehicle-extras', 'Photos, Sharing &amp; Statistics', 'Vehicle actions beyond create, read, update and delete. Archiving and sharing are for the vehicle\'s owner; photos for the owner or a garage editor.') %}
+    {{ endpoints([
+        ('POST', '/vehicles/{id}/archive', 'Archive a vehicle (sets <code>is_active</code> false)'),
+        ('POST', '/vehicles/{id}/unarchive', 'Restore an archived vehicle'),
+        ('GET', '/vehicles/{id}/shares', 'Users the vehicle is shared with'),
+        ('POST', '/vehicles/{id}/shares', 'Share with a user: <code>{"username": "..."}</code>. Garage vehicles return <code>409</code>; manage them through the garage'),
+        ('DELETE', '/vehicles/{id}/shares/{user_id}', 'Stop sharing with a user'),
+        ('GET', '/vehicles/{id}/photos', 'Gallery photos; <code>is_primary</code> marks the main image'),
+        ('POST', '/vehicles/{id}/photos', 'Upload a photo as <code>multipart/form-data</code> in the field <code>file</code> (PNG, JPEG, GIF or WebP). The first photo becomes the main image'),
+        ('POST', '/vehicles/{id}/photos/{photo_id}/primary', 'Make a photo the main image'),
+        ('DELETE', '/vehicles/{id}/photos/{photo_id}', 'Delete a photo'),
+        ('GET', '/vehicles/{id}/statistics', 'The statistics page\'s figures. Query: <code>period</code>: <code>all</code> (default), <code>12m</code>, <code>ytd</code>, a year such as <code>2025</code>, or <code>custom</code> with <code>from</code> and <code>to</code> dates'),
+        ('GET', '/vehicles/{id}/timeline', 'Fuel, expense and charging events newest first, with receipts, plus <code>monthly_costs</code> for the last 12 months'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('reminders', 'Reminders', 'Dated reminders such as MOT, insurance or tax renewals.') %}
+    {{ endpoints([
+        ('GET', '/reminders', 'List reminders soonest first. Query: <code>vehicle_id</code>, <code>type</code>, <code>completed</code> (<code>false</code> by default, <code>true</code> or <code>all</code>), <code>limit</code>, <code>offset</code>'),
+        ('GET', '/vehicles/{id}/reminders', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/reminders', 'Create a reminder. Required: <code>title</code>, <code>reminder_type</code> (see <code>/reminder-types</code>), <code>due_date</code>. Optional: <code>description</code>, <code>recurrence</code> (<code>none</code>, <code>daily</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>recurrence_interval</code> (e.g. 6 with <code>monthly</code>), <code>notify_days_before</code>'),
+        ('GET/PATCH/DELETE', '/reminders/{id}', 'Get, update or delete a reminder'),
+        ('POST', '/reminders/{id}/complete', 'Mark done. A recurring reminder gets its next occurrence, returned as <code>next_reminder</code>'),
+        ('POST', '/reminders/{id}/uncomplete', 'Mark not done'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('maintenance', 'Maintenance', 'Schedules repeated by distance (or engine hours) and time. Intervals are in the vehicle\'s own unit.') %}
+    {{ endpoints([
+        ('GET', '/maintenance', 'List schedules, soonest due first, each with <code>is_due</code> and <code>is_due_soon</code>. Query: <code>vehicle_id</code>, <code>active</code> (<code>true</code> by default, <code>false</code> or <code>all</code>)'),
+        ('GET', '/vehicles/{id}/maintenance', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/maintenance', 'Create a schedule. Required: <code>name</code>, <code>maintenance_type</code> (see <code>/maintenance-types</code>). Optional: <code>description</code>, <code>interval_km</code>, <code>interval_miles</code>, <code>interval_hours</code>, <code>interval_months</code>, <code>last_performed_date</code>, <code>last_performed_odometer</code>, <code>estimated_cost</code>, <code>auto_remind</code>, <code>remind_days_before</code>. The next due point is calculated'),
+        ('GET', '/maintenance/{id}', 'A schedule with its completion <code>history</code>'),
+        ('PATCH', '/maintenance/{id}', 'Update a schedule (also <code>is_active</code>). <code>next_due_date</code> and <code>next_due_odometer</code> override the calculated values'),
+        ('DELETE', '/maintenance/{id}', 'Delete a schedule; its history is kept'),
+        ('POST', '/maintenance/{id}/complete', 'Mark as done. Optional: <code>performed_date</code> (default today), <code>odometer</code> (default latest reading), <code>create_expense</code>, <code>actual_cost</code> (default the estimate), <code>vendor</code>. Returns the schedule and any <code>expense</code>'),
+        ('GET', '/vehicles/{id}/maintenance/history', 'Completed maintenance newest first, including maintenance and service expenses (<code>source</code>: <code>schedule</code> or <code>expense</code>)'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('recurring', 'Recurring Expenses', 'Regular costs such as insurance or finance that create expenses automatically.') %}
+    {{ endpoints([
+        ('GET', '/recurring-expenses', 'List by next due date. Query: <code>vehicle_id</code>'),
+        ('GET', '/vehicles/{id}/recurring-expenses', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/recurring-expenses', 'Create. Required: <code>name</code>, <code>category</code> (see <code>/categories</code>), <code>frequency</code> (<code>weekly</code>, <code>biweekly</code>, <code>monthly</code>, <code>quarterly</code>, <code>biannual</code>, <code>yearly</code>), <code>start_date</code>. Optional: <code>amount</code>, <code>vendor</code>, <code>description</code>, <code>end_date</code>, <code>next_due</code> (default the start date), <code>auto_create</code>, <code>notify_before_days</code>'),
+        ('GET/PATCH/DELETE', '/recurring-expenses/{id}', 'Get, update or delete. Send <code>{"is_active": false}</code> to pause'),
+        ('POST', '/recurring-expenses/{id}/generate', 'Create the next due period\'s expense now and move the schedule on. Returns the <code>expense</code> and the updated <code>recurring_expense</code>'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('notes', 'Notes &amp; Mileage Allowances', 'Dated notes, and mileage-allowance income that offsets running costs.') %}
+    {{ endpoints([
+        ('GET', '/notes', 'List notes newest first. Query: <code>vehicle_id</code>, <code>date_from</code>, <code>date_to</code>, <code>limit</code>, <code>offset</code>'),
+        ('GET', '/vehicles/{id}/notes', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/notes', 'Create. Required: <code>content</code>. Optional: <code>date</code> (default today), <code>title</code>, <code>odometer</code>'),
+        ('GET/PATCH/DELETE', '/notes/{id}', 'Get, update or delete a note'),
+        ('GET', '/allowances', 'List allowances newest first (same query parameters as notes)'),
+        ('GET', '/vehicles/{id}/allowances', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/allowances', 'Create. Required: <code>amount</code>. Optional: <code>date</code> (default today), <code>description</code>, <code>distance</code>, <code>rate_per_unit</code>'),
+        ('GET/PATCH/DELETE', '/allowances/{id}', 'Get, update or delete an allowance'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('odometer', 'Odometer Readings &amp; Parts', 'Standalone meter readings, and the parts list (oil grades, filter part numbers and so on).') %}
+    {{ endpoints([
+        ('GET', '/vehicles/{id}/odometer-readings', 'Readings newest first, plus <code>history</code>: the daily meter history from every record with a reading and weekly and monthly usage. Query: <code>date_from</code>, <code>date_to</code>'),
+        ('POST', '/vehicles/{id}/odometer-readings', 'Record a reading. Required: <code>date</code> (not in the future), <code>reading</code>. Optional: <code>notes</code>'),
+        ('DELETE', '/odometer-readings/{id}', 'Delete a reading'),
+        ('GET', '/vehicles/{id}/parts', 'A vehicle\'s parts, by type and name'),
+        ('POST', '/vehicles/{id}/parts', 'Add a part. Required: <code>name</code>, <code>part_type</code> (see <code>/part-types</code>). Optional: <code>specification</code>, <code>quantity</code>, <code>unit</code>, <code>part_number</code>, <code>supplier_url</code>, <code>notes</code>'),
+        ('GET/PATCH/DELETE', '/parts/{id}', 'Get, update or delete a part'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('documents', 'Documents &amp; Receipts', 'Files are uploaded as <code>multipart/form-data</code> with the file in the field <code>file</code>. Downloads take <code>?inline=true</code> to view rather than save.') %}
+    {{ endpoints([
+        ('GET', '/documents', 'List documents newest first. Query: <code>vehicle_id</code>, <code>type</code>, <code>q</code> (searches title, description, file name, reference, type and vehicle), <code>limit</code>, <code>offset</code>'),
+        ('GET', '/vehicles/{id}/documents', 'The same, for one vehicle'),
+        ('POST', '/vehicles/{id}/documents', 'Upload (multipart). Required: <code>file</code>, <code>title</code>, <code>document_type</code> (see <code>/document-types</code>). Optional: <code>description</code>, <code>reference_number</code>, <code>issue_date</code>, <code>expiry_date</code>, <code>remind_before_expiry</code>, <code>remind_days</code>. Accepts PDF, images, Office files, text, CSV and EPUB'),
+        ('GET', '/documents/{id}', 'A document\'s details, including <code>download_url</code>'),
+        ('PATCH', '/documents/{id}', 'Update the details (JSON). The file itself cannot be replaced'),
+        ('DELETE', '/documents/{id}', 'Delete a document and its file'),
+        ('GET', '/documents/{id}/download', 'Download the file'),
+        ('GET', '/fuel/{id}/attachments', 'Receipts on a fuel log'),
+        ('POST', '/fuel/{id}/attachments', 'Attach a receipt (PNG, JPEG, GIF, WebP or PDF; the content must match the extension). Optional form field: <code>description</code>'),
+        ('DELETE', '/fuel/{id}/attachments/{attachment_id}', 'Remove a receipt'),
+        ('GET/POST', '/expenses/{id}/attachments', 'The same for expenses'),
+        ('DELETE', '/expenses/{id}/attachments/{attachment_id}', 'Remove a receipt from an expense'),
+        ('GET', '/attachments/{id}/download', 'Download a receipt or photo'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('stations', 'Fuel Stations', 'Stations are shared by everyone on this instance; fill-up totals only count your own vehicles.') %}
+    {{ endpoints([
+        ('GET', '/stations', 'All stations, favourites and most used first'),
+        ('POST', '/stations', 'Add a station. Required: <code>name</code>. Optional: <code>brand</code>, <code>address</code>, <code>city</code>, <code>postcode</code>, <code>latitude</code>, <code>longitude</code>, <code>notes</code>, <code>is_favorite</code>'),
+        ('GET/PATCH/DELETE', '/stations/{id}', 'Get, update or delete a station'),
+        ('GET', '/stations/{id}/prices', 'The 50 latest prices and your <code>my_fill_ups</code> totals there. Query: <code>date_from</code>, <code>date_to</code>'),
+        ('GET', '/stations/cheapest', 'Each station\'s latest price, cheapest first, grouped by fuel type'),
+        ('DELETE', '/station-prices/{id}', 'Delete a price entry you recorded'),
+        ('POST', '/stations/uk-prices/refresh', 'Fetch live UK forecourt prices for every station (when enabled by an admin)'),
+        ('POST', '/stations/{id}/uk-prices/refresh', 'The same for one station'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('trip-templates', 'Trip Templates &amp; Report', 'Templates are private to your account.') %}
+    {{ endpoints([
+        ('GET', '/trip-templates', 'Your templates, by name'),
+        ('POST', '/trip-templates', 'Save a template. Required: <code>name</code>, <code>purpose</code>. Optional: <code>vehicle_id</code>, <code>start_location</code>, <code>end_location</code>, <code>description</code>, <code>notes</code>'),
+        ('GET/PATCH/DELETE', '/trip-templates/{id}', 'Get, update or delete a template'),
+        ('GET', '/trips/report', 'Distance by purpose for a year, for tax returns. Query: <code>year</code> (default this year), <code>vehicle_id</code>. <code>distance_unit</code> is null when the vehicles meter differently'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('garages', 'Garages', 'Groups of vehicles shared with members as viewers or editors. Changes are for the garage owner.') %}
+    {{ endpoints([
+        ('GET', '/garages', 'Garages you belong to, with your <code>role</code>'),
+        ('POST', '/garages', 'Create a garage: <code>{"name": "..."}</code>'),
+        ('GET', '/garages/{id}', 'A garage with its vehicles and, for the owner, its members'),
+        ('PATCH', '/garages/{id}', 'Rename (<code>name</code>) or hand over (<code>owner_username</code>; the previous owner stays as an editor)'),
+        ('DELETE', '/garages/{id}', 'Delete an empty garage (<code>409</code> while it has vehicles)'),
+        ('PUT', '/garages/{id}/members', 'Add a member or change their role: <code>{"username": "...", "role": "viewer"|"editor"}</code>'),
+        ('DELETE', '/garages/{id}/members/{user_id}', 'Remove a member'),
+        ('POST', '/garages/{id}/vehicles', 'Move a vehicle in: <code>{"vehicle_id": 1}</code>'),
+        ('DELETE', '/garages/{id}/vehicles/{vehicle_id}', 'Move a vehicle out'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('dashboard', 'Dashboard &amp; Search', 'Read-only summaries across your vehicles.') %}
+    {{ endpoints([
+        ('GET', '/dashboard', 'Totals (fuel, expenses, charging, allowance, net cost, distance, cost per distance), spending by category and for the last six months, recent fill-ups and expenses, and reminders and maintenance due within 30 days. Query: <code>vehicle_id</code> or <code>garage_id</code> (an id or <code>ungrouped</code>)'),
+        ('GET', '/search', 'Search expenses, fuel logs, documents, notes, trips and charging sessions. Query: <code>q</code>, <code>date_from</code>, <code>date_to</code> (at least one), <code>vehicle_id</code>. Up to 50 results of each kind'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('account', 'Account &amp; Users', 'Your own preferences, and account administration for administrators.') %}
+    {{ endpoints([
+        ('GET', '/me', 'Your account, <code>preferences</code> and <code>notifications</code>'),
+        ('PATCH', '/me', 'Change preferences: <code>{"preferences": {...}, "notifications": {...}}</code>. Preferences: <code>language</code>, <code>distance_unit</code>, <code>volume_unit</code>, <code>consumption_unit</code>, <code>tread_unit</code>, <code>currency</code>, <code>date_format</code>, <code>thousand_separator</code>, <code>round_costs</code>, <code>show_net_cost_per_distance</code>, <code>dark_mode</code>, <code>start_page</code>, <code>default_vehicle_id</code>, <code>show_quick_entry</code>, and <code>menu</code> (an object of menu items to show or hide). Notifications: <code>email_reminders</code>, <code>reminder_days_before</code>, <code>notification_method</code>, <code>webhook_url</code>, <code>ntfy_topic</code>, <code>ntfy_token</code> (write-only), <code>pushover_user_key</code>'),
+        ('GET', '/users', 'Administrators: list accounts'),
+        ('POST', '/users', 'Administrators: create an account. Required: <code>username</code>, <code>email</code>, <code>password</code>. Optional: <code>role</code> (<code>editor</code>, <code>contributor</code>, <code>viewer</code>), <code>is_admin</code>'),
+        ('GET/PATCH/DELETE', '/users/{id}', 'Administrators: get, change (<code>email</code>, <code>password</code>, <code>role</code>, <code>is_admin</code>) or delete an account. You cannot demote or delete yourself, or demote the last administrator'),
+    ]) }}
+    {% endcall %}
+
+    {% call section('reference', 'Reference Data', 'The values a field accepts, each as <code>{"id", "name"}</code>: send the <code>id</code>; the <code>name</code> is in your language.') %}
+    {{ endpoints([
+        ('GET', '/categories', 'Expense categories'),
+        ('GET', '/trip-purposes', 'Trip purposes'),
+        ('GET', '/charger-types', 'Charger types'),
+        ('GET', '/tire-types', 'Tire set types'),
+        ('GET', '/reminder-types', 'Reminder types'),
+        ('GET', '/recurrence-options', 'Reminder recurrence units'),
+        ('GET', '/maintenance-types', 'Maintenance types'),
+        ('GET', '/recurring-frequencies', 'Recurring expense frequencies'),
+        ('GET', '/document-types', 'Document types'),
+        ('GET', '/part-types', 'Part types'),
+        ('GET', '/vehicle-types', 'Vehicle types'),
+        ('GET', '/fuel-types', 'Fuel types'),
+        ('GET', '/tracking-units', 'Vehicle tracking units'),
+        ('GET', '/odometer-units', 'Odometer units'),
+        ('GET', '/spec-types', 'Vehicle specification types'),
+        ('GET', '/user-roles', 'Account roles'),
+    ]) }}
+    {% endcall %}
 
     <!-- Error Handling -->
     <section id="errors" class="mb-12">

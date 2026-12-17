@@ -14,8 +14,12 @@ from app.models import (
 bp = Blueprint('maintenance', __name__, url_prefix='/maintenance')
 
 
-def _record_completion(schedule):
-    """Preserve a known last-performed snapshot without duplicating a repeated save."""
+def _record_completion(schedule, user_id=None):
+    """Preserve a known last-performed snapshot without duplicating a repeated save.
+
+    ``user_id`` defaults to the signed-in user; the REST API passes the key's
+    owner, as there is no browser session there.
+    """
     if schedule.last_performed_date is None and schedule.last_performed_odometer is None:
         return
     db.session.flush()
@@ -25,7 +29,8 @@ def _record_completion(schedule):
     ).first()
     if existing is None:
         db.session.add(MaintenanceEvent(
-            vehicle_id=schedule.vehicle_id, user_id=current_user.id,
+            vehicle_id=schedule.vehicle_id,
+            user_id=user_id if user_id is not None else current_user.id,
             schedule_id=schedule.id, name=schedule.name,
             maintenance_type=schedule.maintenance_type,
             performed_date=schedule.last_performed_date,
@@ -34,7 +39,7 @@ def _record_completion(schedule):
         ))
 
 
-def mark_performed(schedule, performed_date, odometer):
+def mark_performed(schedule, performed_date, odometer, user_id=None):
     """Record ``schedule`` as performed on ``performed_date`` at ``odometer``.
 
     Keeps a history event for the previous and the new completion, rolls the
@@ -42,12 +47,12 @@ def mark_performed(schedule, performed_date, odometer):
     Shared by the "mark as done" action here and the expense form (#478) so
     both complete a schedule the same way. The caller commits.
     """
-    _record_completion(schedule)
+    _record_completion(schedule, user_id)
     schedule.last_performed_date = performed_date
     schedule.last_performed_odometer = odometer
     schedule.calculate_next_due()
     schedule.close_auto_reminders()
-    _record_completion(schedule)
+    _record_completion(schedule, user_id)
 
 
 @bp.route('/history')
